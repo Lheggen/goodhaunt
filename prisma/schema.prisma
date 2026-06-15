@@ -1,0 +1,66 @@
+// prisma/schema.prisma
+// Defines the database schema for GoodHaunt using Prisma ORM.
+// The datasource points to a PostgreSQL database hosted on Supabase.
+// Add your DATABASE_URL to .env — copy it from the Supabase project settings > Database > Connection string.
+
+generator client {
+  // Generates the Prisma Client into node_modules/@prisma/client
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // PostgreSQL via Supabase. Set DATABASE_URL in .env
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Models ──────────────────────────────────────────────────────────────────
+// These are the core data shapes for GoodHaunt.
+// clerkUserId links every record back to the authenticated user managed by Clerk.
+
+model User {
+  // Internal DB id — separate from Clerk's user id
+  id          String   @id @default(cuid())
+  // Clerk's user id, used to look up the authenticated user server-side
+  clerkUserId String   @unique
+  email       String   @unique
+  username    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // A user can write many reviews
+  reviews     Review[]
+}
+
+model Venue {
+  id        String   @id @default(cuid())
+  name      String
+  // Address components — kept flat for easy display and search
+  address   String
+  city      String
+  state     String
+  country   String   @default("US")
+  // Optional lat/lng for future map integration
+  lat       Float?
+  lng       Float?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reviews   Review[]
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  // 1–5 star rating
+  rating    Int
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Foreign keys
+  userId    String
+  venueId   String
+
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue     Venue  @relation(fields: [venueId], references: [id], onDelete: Cascade)
+}
